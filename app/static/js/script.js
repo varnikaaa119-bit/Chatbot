@@ -1,416 +1,290 @@
-
 document.addEventListener("DOMContentLoaded", () => {
+  const chatForm = document.getElementById("chatForm");
+  const userInput = document.getElementById("userInput");
+  const chatArea = document.getElementById("chatArea");
+  const sendBtn = document.getElementById("sendBtn");
+  const clearBtn = document.getElementById("clearBtn");
+  const newChatBtn = document.getElementById("newChatBtn");
+  const clearAllBtn = document.getElementById("clearAllBtn");
+  const themeBtn = document.getElementById("themeBtn");
+  const charCount = document.getElementById("charCount");
+  const toast = document.getElementById("toast");
+  const welcomeScreen = document.getElementById("welcomeScreen");
+  const conversationList = document.getElementById("conversationList");
+  const mobileMenuBtn = document.getElementById("mobileMenuBtn");
+  const sidebar = document.getElementById("sidebar");
+  const sidebarOverlay = document.getElementById("sidebarOverlay");
+  const chatTitle = document.getElementById("chatTitle");
 
-    const chatForm = document.getElementById("chatForm");
-    const userInput = document.getElementById("userInput");
-    const chatArea = document.getElementById("chatArea");
+  let isSending = false;
+  let currentConversationId = localStorage.getItem("anvi_current_conversation") || null;
 
-    const sendBtn = document.getElementById("sendBtn");
-    const clearBtn = document.getElementById("clearBtn");
-    const clearChatPanel = document.getElementById("clearChatPanel");
-
-    const themeBtn = document.getElementById("themeBtn");
-    const charCount = document.getElementById("charCount");
-
-    const toast = document.getElementById("toast");
-    const welcomeScreen = document.getElementById("welcomeScreen");
-
-    let isSending = false;
-
-    // SESSION MANAGEMENT
-
-    let sessionId = sessionStorage.getItem("anvi_session_id");
-
-    if (!sessionId) {
-        sessionId = crypto.randomUUID();
-        sessionStorage.setItem("anvi_session_id", sessionId);
-    }
-
-
-    // THEME MANAGEMENT
-
-    const savedTheme = localStorage.getItem("anvi_theme") || "light";
-
-    document.documentElement.setAttribute("data-theme", savedTheme);
-
+  // --- THEME ---
+  const savedTheme = localStorage.getItem("anvi_theme") || "light";
+  document.documentElement.setAttribute("data-theme", savedTheme);
+  updateThemeIcon();
+  themeBtn?.addEventListener("click", () => {
+    const cur = document.documentElement.getAttribute("data-theme");
+    const next = cur === "light" ? "dark" : "light";
+    document.documentElement.setAttribute("data-theme", next);
+    localStorage.setItem("anvi_theme", next);
     updateThemeIcon();
+    showToast(next === "dark" ? "Dark mode activated" : "Light mode activated");
+  });
+  function updateThemeIcon() {
+    const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+    if (themeBtn) themeBtn.innerHTML = isDark ? "☀️ <span>Switch to light</span>" : "🌙 <span>Switch to dark</span>";
+  }
 
-    themeBtn.addEventListener("click", () => {
+  // --- MOBILE SIDEBAR + OVERLAY ---
+  function openSidebar() {
+    sidebar?.classList.add("mobile-open");
+    sidebarOverlay?.classList.add("show");
+  }
+  function closeSidebar() {
+    sidebar?.classList.remove("mobile-open");
+    sidebarOverlay?.classList.remove("show");
+  }
+  mobileMenuBtn?.addEventListener("click", openSidebar);
+  sidebarOverlay?.addEventListener("click", closeSidebar);
 
-        const currentTheme =
-            document.documentElement.getAttribute("data-theme");
+  // --- INPUT ---
+  userInput.addEventListener("input", () => {
+    charCount.textContent = `${userInput.value.length}/4000`;
+    userInput.style.height = "auto";
+    userInput.style.height = Math.min(userInput.scrollHeight, 150) + "px";
+  });
+  userInput.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); chatForm.requestSubmit(); }
+  });
 
-        const newTheme =
-            currentTheme === "light" ? "dark" : "light";
-
-        document.documentElement.setAttribute(
-            "data-theme",
-            newTheme
-        );
-
-        localStorage.setItem("anvi_theme", newTheme);
-
-        updateThemeIcon();
-
-        showToast(
-            newTheme === "dark"
-                ? "Dark mode activated 🌙"
-                : "Light mode activated ☀️"
-        );
+  // --- SUGGESTIONS ---
+  document.querySelectorAll(".suggestion").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const prompt = btn.dataset.prompt;
+      if (!prompt) return;
+      userInput.value = prompt;
+      charCount.textContent = `${prompt.length}/4000`;
+      userInput.focus();
+      userInput.dispatchEvent(new Event("input"));
     });
+  });
 
-
-    function updateThemeIcon() {
-
-        const isDark =
-            document.documentElement.getAttribute("data-theme") === "dark";
-
-        themeBtn.innerHTML = isDark
-            ? "☀️ <span>Switch to light</span>"
-            : "🌙 <span>Switch to dark</span>";
+  // --- CONVERSATIONS ---
+  async function loadConversations() {
+    try {
+      const res = await fetch("/api/conversations");
+      const data = await res.json();
+      renderConversationList(data.conversations || []);
+    } catch {}
+  }
+  function escapeHtml(s) { const d = document.createElement("div"); d.textContent = s; return d.innerHTML; }
+  function renderConversationList(convs) {
+    if (!conversationList) return;
+    conversationList.innerHTML = "";
+    if (!convs.length) {
+      conversationList.innerHTML = `<p class="empty-history">No conversations yet</p>`;
+      return;
     }
-
-
-    // INPUT MANAGEMENT
-
-    userInput.addEventListener("input", () => {
-
-        charCount.textContent =
-            `${userInput.value.length}/4000`;
-
-        // Automatic textarea height
-
-        userInput.style.height = "auto";
-
-        userInput.style.height =
-            Math.min(userInput.scrollHeight, 150) + "px";
+    convs.forEach(c => {
+      const item = document.createElement("div");
+      item.className = "conversation-item" + (c.id === currentConversationId ? " active" : "");
+      item.innerHTML = `<button type="button" class="conversation-open" title="${escapeHtml(c.title)}">${escapeHtml(c.title)}</button>
+        <div class="conversation-menu">
+          <button type="button" class="rename-btn" title="Rename">✎</button>
+          <button type="button" class="delete-btn" title="Delete">🗑</button>
+        </div>`;
+      item.querySelector(".conversation-open").addEventListener("click", () => openConversation(c.id, c.title));
+      item.querySelector(".rename-btn").addEventListener("click", async () => {
+        const title = prompt("Rename conversation:", c.title);
+        if (!title) return;
+        await fetch(`/api/conversations/${c.id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ title }) });
+        loadConversations();
+      });
+      item.querySelector(".delete-btn").addEventListener("click", async () => {
+        if (!confirm("Delete this conversation?")) return;
+        await fetch(`/api/conversations/${c.id}`, { method: "DELETE" });
+        if (c.id === currentConversationId) { currentConversationId = null; localStorage.removeItem("anvi_current_conversation"); resetChatUI(); }
+        loadConversations();
+      });
+      conversationList.appendChild(item);
     });
+  }
 
+  async function openConversation(id, title) {
+    currentConversationId = id;
+    localStorage.setItem("anvi_current_conversation", id);
+    if (chatTitle) chatTitle.textContent = title || "Anvi Assistant";
+    try {
+      const res = await fetch(`/api/conversations/${id}`);
+      const data = await res.json();
+      chatArea.innerHTML = "";
+      if (welcomeScreen) chatArea.appendChild(welcomeScreen);
+      welcomeScreen?.classList.add("hidden");
+      (data.messages || []).forEach(m => addMessage(m.content, m.role === "user" ? "user" : "assistant", m.created_at));
+      closeSidebar();
+      loadConversations();
+    } catch { showToast("Could not load conversation"); }
+  }
 
-    // SEND MESSAGE
+  function resetChatUI() {
+    chatArea.innerHTML = "";
+    if (welcomeScreen) { chatArea.appendChild(welcomeScreen); welcomeScreen.classList.remove("hidden"); }
+    if (chatTitle) chatTitle.textContent = "Anvi Assistant";
+    userInput.value = ""; userInput.style.height = "auto"; charCount.textContent = "0/4000"; userInput.focus();
+  }
 
-    chatForm.addEventListener("submit", async (event) => {
+  function startNewChatUI() {
+    currentConversationId = null;
+    localStorage.removeItem("anvi_current_conversation");
+    resetChatUI();
+    loadConversations();
+  }
 
-        event.preventDefault();
+  newChatBtn?.addEventListener("click", async () => {
+    if (isSending) return;
+    try {
+      const res = await fetch("/api/conversations", { method: "POST" });
+      const data = await res.json();
+      currentConversationId = data.conversation_id;
+      localStorage.setItem("anvi_current_conversation", currentConversationId);
+    } catch {}
+    resetChatUI();
+    loadConversations();
+    closeSidebar();
+  });
 
-        if (isSending) return;
+  // --- SEND ---
+  chatForm.addEventListener("submit", (e) => {
+    e.preventDefault();
+    if (isSending) return;
+    const message = userInput.value.trim();
+    if (!message) return;
+    addMessage(message, "user");
+    userInput.value = ""; userInput.style.height = "auto"; charCount.textContent = "0/4000";
+    deliverMessage(message, crypto.randomUUID());
+  });
 
-        const message = userInput.value.trim();
-
-        if (!message) return;
-
-        isSending = true;
-
-        addMessage(message, "user");
-
-        userInput.value = "";
-        userInput.style.height = "auto";
-
-        charCount.textContent = "0/4000";
-
-        sendBtn.disabled = true;
-        sendBtn.textContent = "...";
-
-        const typingMessage = addTypingIndicator();
-
-        try {
-
-            const response = await fetch("/api/chat", {
-
-                method: "POST",
-
-                headers: {
-                    "Content-Type": "application/json"
-                },
-
-                body: JSON.stringify({
-                    message: message,
-                    session_id: sessionId
-                })
-
-            });
-
-            const data = await response.json();
-
-            if (!response.ok) {
-                throw new Error(
-                    data.detail || "Something went wrong."
-                );
-            }
-
-            typingMessage.remove();
-
-            addMessage(
-                data.response || data.answer ||
-                "I couldn't generate a response.",
-                "assistant"
-            );
-
-        } catch (error) {
-
-            typingMessage.remove();
-
-            addMessage(
-                "I'm sorry, Varnika! I couldn't connect to the server. Please check your internet connection, API key and server.",
-                "assistant"
-            );
-
-            console.error("Anvi API error:", error);
-
-            showToast("Something went wrong!");
-
-        } finally {
-
-            isSending = false;
-
-            sendBtn.disabled = false;
-            sendBtn.textContent = "➤";
-
-            userInput.focus();
-        }
-    });
-
-
-    // CREATE MESSAGE
-
-    function addMessage(message, sender) {
-
-        welcomeScreen?.classList.add("hidden");
-
-        const wrapper = document.createElement("div");
-
-        wrapper.className = `message ${sender}-message`;
-
-        const avatar = document.createElement("div");
-
-        avatar.className = "message-avatar";
-
-        avatar.textContent =
-            sender === "user" ? "V" : "A";
-
-        const content = document.createElement("div");
-
-        content.className = "message-content";
-
-        const name = document.createElement("div");
-
-        name.className = "message-name";
-
-        name.textContent =
-            sender === "user" ? "Varnika" : "Anvi";
-
-        const text = document.createElement("div");
-
-        text.className = "message-text";
-
-        // Safe text rendering
-
-        text.textContent = message;
-
-        content.appendChild(name);
-        content.appendChild(text);
-
-        wrapper.appendChild(avatar);
-        wrapper.appendChild(content);
-
-        chatArea.appendChild(wrapper);
-
-        chatArea.scrollTo({
-            top: chatArea.scrollHeight,
-            behavior: "smooth"
-        });
+  async function deliverMessage(message, requestId) {
+    isSending = true; sendBtn.disabled = true; sendBtn.textContent = "...";
+    const typing = addTypingIndicator();
+    try {
+      const res = await fetch("/api/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Idempotency-Key": requestId },
+        body: JSON.stringify({ message, conversation_id: currentConversationId, request_id: requestId }),
+      });
+      let data = {};
+      try { data = await res.json(); } catch {}
+      if (!res.ok) throw new Error(data.detail || "Something went wrong.");
+      typing.remove();
+      currentConversationId = data.conversation_id;
+      localStorage.setItem("anvi_current_conversation", currentConversationId);
+      addMessage(data.response || "I couldn't generate a response.", "assistant");
+      loadConversations();
+    } catch (err) {
+      typing.remove();
+      const bubble = addMessage("Sorry, I couldn't connect. Please check your connection and try again.", "assistant", undefined, undefined, false);
+      attachRetryButton(bubble, () => retryMessage(message, requestId));
+      console.error(err); showToast("Something went wrong!");
+    } finally {
+      isSending = false; sendBtn.disabled = false; sendBtn.textContent = "➤"; userInput.focus();
     }
+  }
 
+  function retryMessage(message, requestId) {
+    if (isSending) { showToast("Please wait..."); return; }
+    chatArea.querySelectorAll(".message[data-failed='true']").forEach(n => n.remove());
+    deliverMessage(message, requestId);
+  }
 
-    // TYPING INDICATOR
-
-    function addTypingIndicator() {
-
-        welcomeScreen?.classList.add("hidden");
-
-        const typing = document.createElement("div");
-
-        typing.className =
-            "message assistant-message typing-message";
-
-        const avatar = document.createElement("div");
-
-        avatar.className = "message-avatar";
-        avatar.textContent = "A";
-
-        const content = document.createElement("div");
-
-        content.className = "message-content";
-
-        const name = document.createElement("div");
-
-        name.className = "message-name";
-        name.textContent = "Anvi";
-
-        const text = document.createElement("div");
-
-        text.className = "message-text";
-
-        const label = document.createElement("div");
-
-        label.textContent = "Anvi is thinking";
-
-        const dots = document.createElement("div");
-
-        dots.className = "typing-dots";
-
-        for (let i = 0; i < 3; i++) {
-
-            const dot = document.createElement("span");
-
-            dots.appendChild(dot);
-        }
-
-        text.appendChild(label);
-        text.appendChild(dots);
-
-        content.appendChild(name);
-        content.appendChild(text);
-
-        typing.appendChild(avatar);
-        typing.appendChild(content);
-
-        chatArea.appendChild(typing);
-
-        chatArea.scrollTop = chatArea.scrollHeight;
-
-        return typing;
+  // --- MESSAGES ---
+  function addMessage(message, sender, timestamp, messageId, allowRegenerate = true) {
+    welcomeScreen?.classList.add("hidden");
+    const wrapper = document.createElement("div");
+    wrapper.className = `message ${sender}-message`;
+    wrapper.dataset.messageId = messageId || crypto.randomUUID();
+    const avatar = document.createElement("div");
+    avatar.className = "message-avatar"; avatar.textContent = sender === "user" ? "V" : "A";
+    const content = document.createElement("div"); content.className = "message-content";
+    const name = document.createElement("div"); name.className = "message-name";
+    name.textContent = sender === "user" ? "Varnika" : "Anvi";
+    const text = document.createElement("div"); text.className = "message-text"; text.textContent = message;
+    const time = document.createElement("div"); time.className = "message-time";
+    time.textContent = new Date(timestamp || Date.now()).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    content.append(name, text, time);
+    if (sender === "assistant" && allowRegenerate) {
+      const controls = document.createElement("div"); controls.className = "message-controls";
+      const copyBtn = document.createElement("button"); copyBtn.type = "button"; copyBtn.className = "message-action"; copyBtn.textContent = "Copy";
+      copyBtn.onclick = async () => { await navigator.clipboard.writeText(message); showToast("Copied!"); };
+      const regenBtn = document.createElement("button"); regenBtn.type = "button"; regenBtn.className = "message-action"; regenBtn.textContent = "Regenerate";
+      regenBtn.onclick = async () => { await regenerateLast(); };
+      controls.append(copyBtn, regenBtn); content.appendChild(controls);
     }
+    wrapper.append(avatar, content);
+    chatArea.appendChild(wrapper);
+    chatArea.scrollTo({ top: chatArea.scrollHeight, behavior: "smooth" });
+    return wrapper;
+  }
 
+  async function regenerateLast() {
+    if (!currentConversationId || isSending) return;
+    isSending = true;
+    const typing = addTypingIndicator();
+    try {
+      const res = await fetch(`/api/conversations/${currentConversationId}/regenerate`, { method: "POST" });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.detail || "Failed");
+      typing.remove();
+      const bubbles = chatArea.querySelectorAll(".message.assistant-message");
+      bubbles[bubbles.length - 1]?.remove();
+      addMessage(data.response, "assistant");
+    } catch { typing.remove(); showToast("Could not regenerate"); } finally { isSending = false; }
+  }
 
-    // CLEAR CONVERSATION
+  function attachRetryButton(el, onRetry) {
+    el.dataset.failed = "true";
+    const btn = document.createElement("button");
+    btn.type = "button"; btn.className = "retry-btn"; btn.textContent = "↻ Retry";
+    btn.addEventListener("click", onRetry);
+    el.querySelector(".message-content")?.appendChild(btn);
+  }
 
-    async function clearConversation() {
+  function addTypingIndicator() {
+    welcomeScreen?.classList.add("hidden");
+    const typing = document.createElement("div");
+    typing.className = "message assistant-message typing-message";
+    typing.innerHTML = `<div class="message-avatar">A</div><div class="message-content"><div class="message-name">Anvi</div><div class="message-text"><div>Anvi is thinking</div><div class="typing-dots"><span></span><span></span><span></span></div></div></div>`;
+    chatArea.appendChild(typing); chatArea.scrollTop = chatArea.scrollHeight;
+    return typing;
+  }
 
-        if (isSending) {
-            showToast("Please wait for Anvi to finish responding.");
-            return;
-        }
+  // --- CLEAR ---
+  async function clearCurrent() {
+    if (isSending) { showToast("Please wait..."); return; }
+    try {
+      if (currentConversationId) await fetch("/api/clear", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ conversation_id: currentConversationId }) });
+    } catch {}
+    currentConversationId = null; localStorage.removeItem("anvi_current_conversation");
+    resetChatUI(); loadConversations(); showToast("New conversation started");
+  }
+  clearBtn?.addEventListener("click", clearCurrent);
 
-        try {
+  clearAllBtn?.addEventListener("click", async () => {
+    if (isSending) return;
+    if (!confirm("Delete ALL conversations? This cannot be undone.")) return;
+    await fetch("/api/clear", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({}) });
+    currentConversationId = null; localStorage.removeItem("anvi_current_conversation");
+    resetChatUI(); loadConversations(); showToast("All conversations cleared");
+  });
 
-            const response = await fetch("/api/clear", {
+  function showToast(msg) {
+    if (!toast) return;
+    toast.textContent = msg; toast.classList.add("show");
+    setTimeout(() => toast.classList.remove("show"), 2500);
+  }
 
-                method: "POST",
-
-                headers: {
-                    "Content-Type": "application/json"
-                },
-
-                body: JSON.stringify({
-                    session_id: sessionId
-                })
-
-            });
-
-            if (!response.ok) {
-                throw new Error("Could not clear conversation.");
-            }
-
-        } catch (error) {
-
-            console.error("Clear conversation error:", error);
-
-        }
-
-        chatArea.innerHTML = "";
-
-        if (welcomeScreen) {
-
-            chatArea.appendChild(welcomeScreen);
-
-            welcomeScreen.classList.remove("hidden");
-        }
-
-        userInput.value = "";
-        userInput.style.height = "auto";
-
-        charCount.textContent = "0/4000";
-
-        showToast("Welcome back, Varnika! ✨");
-
-        userInput.focus();
-    }
-
-
-    clearBtn.addEventListener(
-        "click",
-        clearConversation
-    );
-
-    clearChatPanel.addEventListener(
-        "click",
-        clearConversation
-    );
-
-
-    // INTERACTIVE SUGGESTIONS
-
-    document.querySelectorAll(".suggestion").forEach(button => {
-
-        button.addEventListener("click", () => {
-
-            const prompt = button.dataset.prompt;
-
-            if (prompt) {
-
-                userInput.value = prompt;
-
-                charCount.textContent =
-                    `${prompt.length}/4000`;
-
-                userInput.focus();
-
-                userInput.dispatchEvent(
-                    new Event("input")
-                );
-            }
-
-        });
-
-    });
-
-
-    // TOAST NOTIFICATION
-
-    function showToast(message) {
-
-        if (!toast) return;
-
-        toast.textContent = message;
-
-        toast.classList.add("show");
-
-        setTimeout(() => {
-
-            toast.classList.remove("show");
-
-        }, 2500);
-    }
-
-
-    // ENTER TO SEND
-
-    userInput.addEventListener("keydown", event => {
-
-        if (
-            event.key === "Enter" &&
-            !event.shiftKey
-        ) {
-
-            event.preventDefault();
-
-            chatForm.requestSubmit();
-        }
-
-    });
-
-
-    console.log("✨ Anvi AI interface initialized successfully!");
-
+  loadConversations();
+  if (currentConversationId) openConversation(currentConversationId, "Anvi Assistant");
+  console.log("Anvi AI initialized");
 });
