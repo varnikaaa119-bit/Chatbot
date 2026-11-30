@@ -5,7 +5,6 @@ Anvi AI is a full-stack conversational assistant built with **FastAPI**, **LangC
 [![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![FastAPI](https://img.shields.io/badge/API-FastAPI-009688?logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
 [![LLM-Groq](https://img.shields.io/badge/LLM-Groq-F55036)](https://groq.com/)
-[![License](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 ## Features
 
