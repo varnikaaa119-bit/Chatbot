@@ -1,18 +1,23 @@
 # Anvi AI — Personal AI Assistant
 
-Anvi AI is a full-stack conversational assistant built with **FastAPI**, **LangChain**, **Groq**, and **SQLite**. It combines a clean, responsive chat interface with persistent, session-isolated conversation history.
+Anvi AI is a full-stack conversational assistant built with **FastAPI**, **LangChain**, **Groq**, and **SQLite**. It pairs a polished, responsive chat experience with session-isolated conversation history.
 
 [![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![FastAPI](https://img.shields.io/badge/API-FastAPI-009688?logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
 [![LLM-Groq](https://img.shields.io/badge/LLM-Groq-F55036)](https://groq.com/)
+[![CI](https://github.com/varnikaaa119-bit/Chatbot/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/varnikaaa119-bit/Chatbot/actions/workflows/ci.yml)
 
 ## Live demo
 
-**Deployment status:** The production demo is being prepared on Render. A public URL will be added here after the first successful deployment.
+**Try Anvi AI:** https://anvi-ai.onrender.com
+
+- [Open the application](https://anvi-ai.onrender.com)
+- [Service health check](https://anvi-ai.onrender.com/api/health)
+- [Interactive API documentation](https://anvi-ai.onrender.com/docs)
+
+The production web service is connected to this GitHub repository on the `main` branch. New commits pushed to `main` automatically trigger a Render deployment. The first request after an idle period can take a little longer while the free instance wakes up.
 
 ## Screenshots
-
-The following screenshots show the Anvi AI interface:
 
 ![Anvi AI interface preview 1](WhatsApp%20Image%202026-11-30%20at%204.50.31%20PM.jpeg)
 
@@ -23,14 +28,13 @@ The following screenshots show the Anvi AI interface:
 ## Features
 
 - Conversational AI responses powered by a configurable Groq model.
-- Persistent chat history stored in SQLite.
-- Separate conversation workspaces per browser session.
+- Persistent chat history in SQLite, scoped to a signed browser session.
 - Create, reopen, rename, delete, and clear conversations.
-- Regenerate the latest assistant response.
-- Light and dark themes with a responsive mobile sidebar.
-- Suggested prompts, typing feedback, copy response, and retry affordances.
-- Session cookies, request validation, and API rate limiting.
-- Health endpoint for deployment monitoring.
+- Regenerate the latest assistant response and retry failed requests safely.
+- Light and dark themes with a responsive mobile conversation sidebar.
+- Suggested prompts, typing feedback, copy response, and character counter.
+- Request validation, session cookies, API rate limiting, and ownership checks.
+- Health endpoint and automated GitHub Actions checks.
 
 ## Tech stack
 
@@ -41,12 +45,14 @@ The following screenshots show the Anvi AI interface:
 | Model provider | Groq |
 | Persistence | SQLite |
 | Frontend | HTML, CSS, vanilla JavaScript |
+| Tests / CI | pytest, GitHub Actions |
 | Deployment | Render |
 
 ## Project structure
 
 ```text
 Chatbot/
+├── .github/workflows/ci.yml
 ├── app/
 │   ├── static/
 │   │   ├── css/style.css
@@ -58,10 +64,11 @@ Chatbot/
 │   ├── llm.py
 │   └── main.py
 ├── src/gen_ai/             # Learning / experimentation modules
+├── tests/                  # Automated database and API tests
 ├── .env.example
-├── .gitignore
 ├── render.yaml
 ├── requirements.txt
+├── requirements-dev.txt
 ├── run.py
 └── README.md
 ```
@@ -91,7 +98,7 @@ source .venv/bin/activate
 
 ```bash
 python -m pip install --upgrade pip
-pip install -r requirements.txt
+pip install -r requirements-dev.txt
 ```
 
 ### 4. Configure environment variables
@@ -107,8 +114,6 @@ Copy-Item .env.example .env
 ```bash
 cp .env.example .env
 ```
-
-Set your own values:
 
 | Variable | Required | Description |
 | --- | --- | --- |
@@ -133,18 +138,21 @@ Never commit `.env`, API keys, database files, or production secrets.
 python run.py
 ```
 
-Open [http://127.0.0.1:8000](http://127.0.0.1:8000).
+Open http://127.0.0.1:8000. API documentation is at http://127.0.0.1:8000/docs, and the health check is at http://127.0.0.1:8000/api/health.
 
-API documentation is available at [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs), and the health check is [http://127.0.0.1:8000/api/health](http://127.0.0.1:8000/api/health).
+## Deployment
 
-## Deployment on Render
+The GitHub repository is already connected to the Render web service:
 
-1. Push this repository to GitHub and create a new **Web Service** on Render.
-2. Connect the repository; Render detects `render.yaml`.
-3. Add `GROQ_API_KEY` and `SESSION_SECRET` as secret environment variables in the Render dashboard.
-4. Deploy and verify the `/api/health` endpoint.
+- **Repository:** `varnikaaa119-bit/Chatbot`
+- **Branch:** `main`
+- **Service:** `anvi-ai`
+- **Live URL:** https://anvi-ai.onrender.com
+- **Auto-deploy:** enabled for new commits to `main`
 
-Use a persistent disk and set `DATABASE_PATH` to a file on that disk if conversation history must survive service restarts. SQLite on an ephemeral filesystem is not durable across redeploys.
+For a new Render setup, connect the repository as a Web Service and use the included `render.yaml`. Configure `GROQ_API_KEY` as a secret environment variable in Render. The Blueprint generates `SESSION_SECRET`; never put either secret in Git.
+
+SQLite data on an ephemeral filesystem may not survive redeploys or instance replacement. Attach persistent storage and set `DATABASE_PATH` to a location on that disk if production conversation history must be retained.
 
 ## API overview
 
@@ -161,24 +169,28 @@ Use a persistent disk and set `DATABASE_PATH` to a file on that disk if conversa
 | POST | `/api/chat` | Send a message |
 | POST | `/api/conversations/{id}/regenerate` | Regenerate the latest response |
 
-## Security notes
+## Development and tests
 
-- Keep credentials in environment variables; use the hosting provider's secret manager in production.
-- The session secret must be unique and unpredictable.
-- HTTPS deployments should use secure cookies.
-- Conversation ownership is checked against the signed browser session.
-- Configure a persistent disk for SQLite before relying on production history retention.
-
-## Development checks
+Install the development dependencies and run:
 
 ```bash
 python -m compileall -q app run.py
 python -m pip check
+python -m pytest -q
 ```
+
+GitHub Actions runs compilation and the automated test suite for pushes to `main` and improvement branches, and for pull requests targeting `main`.
+
+## Security and operational notes
+
+- Keep credentials in environment variables; use the hosting provider's secret manager in production.
+- Use a unique, unpredictable session secret and HTTPS secure cookies in production.
+- Conversation ownership is checked against the signed browser session.
+- API requests are validated and rate-limited.
+- Configure persistent storage before relying on production history retention.
 
 ## Roadmap
 
-- Automated API and browser integration tests.
 - Streaming responses.
 - Markdown rendering with safe HTML sanitization.
 - User authentication and managed conversation export.
