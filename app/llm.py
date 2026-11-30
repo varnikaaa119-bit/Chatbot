@@ -1,15 +1,7 @@
+from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
 from langchain_groq import ChatGroq
-from langchain_core.messages import SystemMessage, HumanMessage, AIMessage
-from app.config import GROQ_API_KEY, GROQ_MODEL
 
-llm = ChatGroq(
-    model=GROQ_MODEL,
-    groq_api_key=GROQ_API_KEY,
-    temperature=0.7,
-    max_tokens=2048,
-    timeout=60,
-    max_retries=2,
-)
+from app.config import GROQ_API_KEY, GROQ_MODEL
 
 SYSTEM_PROMPT = """You are Anvi, a personal AI assistant.
 - Be friendly, intelligent, professional and supportive.
@@ -19,6 +11,26 @@ SYSTEM_PROMPT = """You are Anvi, a personal AI assistant.
 - Keep simple answers concise.
 - Never claim to have performed actions you have not performed.
 """
+
+_llm = None
+
+
+def get_llm():
+    """Create the provider client only when a chat request needs it."""
+    global _llm
+    if _llm is None:
+        if not GROQ_API_KEY:
+            raise RuntimeError("GROQ_API_KEY is not configured.")
+        _llm = ChatGroq(
+            model=GROQ_MODEL,
+            groq_api_key=GROQ_API_KEY,
+            temperature=0.7,
+            max_tokens=2048,
+            timeout=60,
+            max_retries=2,
+        )
+    return _llm
+
 
 def build_messages(history, user_message):
     messages = [SystemMessage(content=SYSTEM_PROMPT)]
@@ -30,9 +42,9 @@ def build_messages(history, user_message):
     messages.append(HumanMessage(content=user_message))
     return messages
 
+
 async def get_ai_response(history, user_message):
-    messages = build_messages(history, user_message)
-    response = await llm.ainvoke(messages)
+    response = await get_llm().ainvoke(build_messages(history, user_message))
     content = response.content
     if not isinstance(content, str):
         content = str(content)

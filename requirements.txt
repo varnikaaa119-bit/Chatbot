@@ -1,5 +1,5 @@
 fastapi==0.115.6
-uvicorn==0.32.1
+uvicorn[standard]==0.32.1
 langchain-core==0.3.34
 langchain-groq==0.2.4
 python-dotenv==1.0.1
