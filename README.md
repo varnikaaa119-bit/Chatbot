@@ -6,6 +6,20 @@ Anvi AI is a full-stack conversational assistant built with **FastAPI**, **LangC
 [![FastAPI](https://img.shields.io/badge/API-FastAPI-009688?logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
 [![LLM-Groq](https://img.shields.io/badge/LLM-Groq-F55036)](https://groq.com/)
 
+## Live demo
+
+**Deployment status:** The production demo is being prepared on Render. A public URL will be added here after the first successful deployment.
+
+## Screenshots
+
+The following screenshots show the Anvi AI interface:
+
+![Anvi AI interface preview 1](<WhatsApp Image 2026-11-30 at 4.50.31 PM.jpeg>)
+
+![Anvi AI interface preview 2](<WhatsApp Image 2026-11-30 at 4.51.56 PM.jpeg>)
+
+![Anvi AI interface preview 3](<WhatsApp Image 2026-11-30 at 4.53.11 PM (1).jpeg>)
+
 ## Features
 
 - Conversational AI responses powered by a configurable Groq model.
