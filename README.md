@@ -14,11 +14,11 @@ Anvi AI is a full-stack conversational assistant built with **FastAPI**, **LangC
 
 The following screenshots show the Anvi AI interface:
 
-![Anvi AI interface preview 1](<WhatsApp Image 2026-11-30 at 4.50.31 PM.jpeg>)
+![Anvi AI interface preview 1](WhatsApp%20Image%202026-11-30%20at%204.50.31%20PM.jpeg)
 
-![Anvi AI interface preview 2](<WhatsApp Image 2026-11-30 at 4.51.56 PM.jpeg>)
+![Anvi AI interface preview 2](WhatsApp%20Image%202026-11-30%20at%204.51.56%20PM.jpeg)
 
-![Anvi AI interface preview 3](<WhatsApp Image 2026-11-30 at 4.53.11 PM (1).jpeg>)
+![Anvi AI interface preview 3](WhatsApp%20Image%202026-11-30%20at%204.53.11%20PM%20%281%29.jpeg)
 
 ## Features
 
