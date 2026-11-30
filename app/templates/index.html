@@ -1,225 +1,74 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-    <title>Anvi AI | Your Personal Assistant</title>
-
+    <meta name="theme-color" content="#f5f7fc">
+    <meta name="description" content="Meet Anvi AI, your personal assistant for ideas, learning, writing and everyday productivity.">
+    <title>Anvi AI — Your personal AI companion</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
-          rel="stylesheet">
-
-    <link rel="stylesheet"
-          href="{{ url_for('static', path='css/style.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', path='css/style.css') }}">
 </head>
-
 <body>
-
 <div class="app-container">
-
-    <aside class="sidebar" id="sidebar">
-
-        <div class="brand">
-            <div class="brand-icon">A</div>
-
-            <div>
-                <h2>Anvi AI</h2>
-                <span>Your intelligent companion</span>
-            </div>
+    <aside class="sidebar" id="sidebar" aria-label="Conversation sidebar">
+        <a class="brand" href="/" aria-label="Anvi AI home">
+            <span class="brand-icon">a</span>
+            <span class="brand-copy"><strong>Anvi<span>.</span></strong><small>Your thoughtful AI companion</small></span>
+        </a>
+        <button type="button" id="newChatBtn" class="new-chat-btn"><span aria-hidden="true">＋</span> New chat</button>
+        <div class="history-heading">RECENT CONVERSATIONS</div>
+        <div id="conversationList" class="conversation-list" aria-live="polite">
+            <p class="empty-history">Your conversations will appear here.</p>
         </div>
-
-        <button type="button" id="newChatBtn" class="new-chat-btn">
-            ＋ New Chat
-        </button>
-
-        <div class="history-heading">
-            <span>YOUR CONVERSATIONS</span>
-        </div>
-
-        <div id="conversationList" class="conversation-list">
-            <p class="empty-history">No conversations yet</p>
-        </div>
-
         <div class="sidebar-bottom">
-
             <div class="profile-card">
-                <div class="profile-avatar">V</div>
-
-                <div class="profile-info">
-                    <strong>Varnika</strong>
-                    <span>Personal Workspace</span>
-                </div>
-
-                <span class="online-dot"></span>
+                <div class="profile-avatar" aria-hidden="true">V</div>
+                <div class="profile-info"><strong>Varnika</strong><span>Personal workspace</span></div>
+                <span class="online-dot" title="Ready"></span>
             </div>
-
-            <button type="button" id="themeBtn" class="theme-btn">
-                🌙 <span>Switch to dark</span>
-            </button>
-
-            <button type="button" id="clearAllBtn" class="theme-btn">
-                🗑 <span>Clear all conversations</span>
-            </button>
-
+            <button type="button" id="themeBtn" class="theme-btn"><span aria-hidden="true">◐</span><span>Switch theme</span></button>
+            <button type="button" id="clearAllBtn" class="theme-btn danger-action"><span aria-hidden="true">⌫</span><span>Clear all chats</span></button>
         </div>
-
     </aside>
-
-    <!-- Sidebar overlay for mobile - closes sidebar when clicked -->
     <div class="sidebar-overlay" id="sidebarOverlay"></div>
-
     <main class="main-content">
-
         <header class="chat-header">
-
             <div class="header-info">
-
-                <button type="button" id="mobileMenuBtn"
-                        class="mobile-menu-btn"
-                        aria-label="Open conversation history">
-                    ☰
-                </button>
-
-                <div>
-                    <h1 id="chatTitle">Anvi Assistant</h1>
-
-                    <p>
-                        <span class="status-dot"></span>
-                        Your personal AI assistant is ready
-                    </p>
-                </div>
-
+                <button type="button" id="mobileMenuBtn" class="mobile-menu-btn" aria-label="Open conversation history">☰</button>
+                <div><p class="eyebrow">YOUR PERSONAL AI</p><h1 id="chatTitle">A little help goes a long way.</h1></div>
             </div>
-
-            <button type="button" id="clearBtn" class="clear-btn">
-                ＋ New Conversation
-            </button>
-
+            <div class="header-actions"><span class="availability"><span class="status-dot"></span> Online</span><button type="button" id="clearBtn" class="clear-btn">＋ <span>New conversation</span></button></div>
         </header>
-
-        <section id="chatArea" class="chat-area">
-
+        <section id="chatArea" class="chat-area" aria-live="polite" aria-label="Chat messages">
             <div id="welcomeScreen" class="welcome-screen">
-
-                <div class="welcome-image">
-                    <img
-                        src="{{ url_for('static', path='images/anvi.png') }}"
-                        alt="Anvi AI Assistant"
-                        class="anvi-image">
-                </div>
-
-                <div class="welcome-badge">
-                    <span class="status-dot"></span>
-                    YOUR AI COMPANION
-                </div>
-
-                <h2>Hello Varnika! 👋</h2>
-
-                <h3>Good to see you again.</h3>
-
-                <p>
-                    Your personal AI assistant, here to make your
-                    day smarter, easier and more productive.
-                    What can I help you with today?
-                </p>
-
-                <div class="suggestion-heading">
-                    ✨ How can I help you today?
-                </div>
-
+                <div class="welcome-image"><img src="{{ url_for('static', path='images/anvi.png') }}" alt="Anvi AI assistant" class="anvi-image"></div>
+                <div class="welcome-badge"><span class="status-dot"></span> HERE WHEN YOU NEED ME</div>
+                <h2>Hello, Varnika <span aria-hidden="true">✳</span></h2>
+                <p class="welcome-copy">A fresh perspective, a clearer plan, or a hand with something tricky. Whatever is on your mind, let's work through it together.</p>
+                <div class="suggestion-heading">A GOOD PLACE TO START</div>
                 <div class="suggestions">
-
-                    <button type="button" class="suggestion"
-                            data-prompt="Help me plan my day">
-                        <span>📅</span>
-                        <div>
-                            <strong>Plan my day</strong>
-                            <small>Organize your daily tasks</small>
-                        </div>
-                    </button>
-
-                    <button type="button" class="suggestion"
-                            data-prompt="Explain artificial intelligence in simple words">
-                        <span>💡</span>
-                        <div>
-                            <strong>Learn something new</strong>
-                            <small>Explore interesting topics</small>
-                        </div>
-                    </button>
-
-                    <button type="button" class="suggestion"
-                            data-prompt="Help me write a professional email">
-                        <span>✉️</span>
-                        <div>
-                            <strong>Write an email</strong>
-                            <small>Create professional messages</small>
-                        </div>
-                    </button>
-
-                    <button type="button" class="suggestion"
-                            data-prompt="Give me some creative ideas">
-                        <span>✨</span>
-                        <div>
-                            <strong>Explore ideas</strong>
-                            <small>Think creatively with Anvi</small>
-                        </div>
-                    </button>
-
+                    <button type="button" class="suggestion" data-prompt="Help me plan a productive day"><span class="suggestion-icon">↗</span><span><strong>Plan my day</strong><small>Turn a busy day into a clear plan</small></span></button>
+                    <button type="button" class="suggestion" data-prompt="Explain artificial intelligence in simple words"><span class="suggestion-icon">✳</span><span><strong>Learn something new</strong><small>Make a complex topic feel simple</small></span></button>
+                    <button type="button" class="suggestion" data-prompt="Help me write a professional email"><span class="suggestion-icon">✉</span><span><strong>Write with confidence</strong><small>Find the right words for any moment</small></span></button>
+                    <button type="button" class="suggestion" data-prompt="Give me five creative project ideas"><span class="suggestion-icon">✧</span><span><strong>Explore an idea</strong><small>Brainstorm something wonderful</small></span></button>
                 </div>
-
             </div>
-
         </section>
-
         <footer class="chat-footer">
-
             <form id="chatForm">
-
                 <div class="input-container">
-
-                    <textarea
-                        id="userInput"
-                        placeholder="Message Anvi... Ask me anything!"
-                        rows="1"
-                        maxlength="4000"
-                        required></textarea>
-
-                    <button id="sendBtn"
-                            type="submit"
-                            class="send-btn"
-                            aria-label="Send message">
-                        ➤
-                    </button>
-
+                    <textarea id="userInput" placeholder="Ask Anvi anything..." rows="1" maxlength="4000" required aria-label="Your message"></textarea>
+                    <button id="sendBtn" type="submit" class="send-btn" aria-label="Send message"><span aria-hidden="true">↑</span></button>
                 </div>
-
-                <div class="input-footer">
-
-                    <span id="charCount">0/4000</span>
-
-                    <p>
-                        ✨ Powered by Anvi AI · AI can make mistakes
-                    </p>
-
-                    <span>Enter ↵ to send</span>
-
-                </div>
-
+                <div class="input-footer"><span id="charCount">0/4000</span><span>Thoughtful answers, one message at a time · <kbd>Enter</kbd> to send</span></div>
             </form>
-
         </footer>
-
     </main>
-
 </div>
-
-<div id="toast" class="toast"></div>
-
-<script src="{{ url_for('static', path='js/script.js') }}"></script>
-
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<script src="{{ url_for('static', path='js/script.js') }}" defer></script>
 </body>
 </html>
