@@ -1,0 +1,58 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NOVA · 3D Personal Assistant</title>
+  <link rel="stylesheet" href="/static/style.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.158.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.158.0/examples/jsm/"
+      }
+    }
+  </script>
+<base target="_blank">
+</head>
+<body>
+  <canvas id="bg"></canvas>
+
+  <div id="app">
+    <!-- 3D stage (right side on desktop, behind chat on mobile) -->
+    <section id="stage">
+      <div id="orbHint">drag to orbit · click the orb to poke it</div>
+    </section>
+
+    <!-- Chat panel -->
+    <aside id="panel">
+      <header id="topbar">
+        <div class="logo"><span class="dot"></span> NOVA</div>
+        <button id="voiceToggle" class="chip" title="Toggle spoken replies">🔊 voice</button>
+        <button id="newChat" class="chip" title="Start a fresh conversation">＋ new chat</button>
+      </header>
+
+      <div id="statusRow">
+        <span id="statusDot" class="idle"></span>
+        <span id="statusText">online — ask me anything</span>
+      </div>
+
+      <div id="messages"></div>
+
+      <div id="toolbox">
+        <div class="tool-label">quick prompts</div>
+        <div id="chips"></div>
+      </div>
+
+      <form id="composer" autocomplete="off">
+        <button type="button" id="micBtn" title="Talk to NOVA">🎙️</button>
+        <input id="input" placeholder="Ask NOVA anything…" />
+        <button type="submit" id="sendBtn" title="Send">➤</button>
+      </form>
+    </aside>
+  </div>
+
+  <script type="module" src="/static/app.js"></script>
+</body>
+</html>
